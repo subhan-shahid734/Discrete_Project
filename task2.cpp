@@ -1,0 +1,389 @@
+
+#include <iostream>
+using namespace std;
+
+const int MAX = 50;
+
+char vertex[MAX];
+int adj[MAX][MAX];
+int color[MAX];
+int parent[MAX];
+
+int n;
+
+// this function returns the index of a vertex
+int getIndex(char name)
+{
+    for(int i = 0; i < n; i++)
+    {
+        if(vertex[i] == name)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// this function adds an edge between two vertices
+void addEdge(int u, int v)
+{
+    adj[u][v] = 1;
+    adj[v][u] = 1;
+}
+
+// this function removes an edge between two vertices
+void removeEdge(int u, int v)
+{
+    adj[u][v] = 0;
+    adj[v][u] = 0;
+}
+
+// this function takes vertices and edges from the user
+void inputGraph()
+{
+    int e;
+    char u, v;
+
+    cout << "enter number of vertices: ";
+    cin >> n;
+
+    if(n <= 0 || n > MAX)
+    {
+        cout << "invalid number of vertices" << endl;
+        n = 0;
+        return;
+    }
+
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < n; j++)
+        {
+            adj[i][j] = 0;
+        }
+    }
+
+    cout << "enter vertex names: " << endl;
+
+    for(int i = 0; i < n; i++)
+    {
+        cin >> vertex[i];
+    }
+
+    cout << "enter number of edges: ";
+    cin >> e;
+
+    cout << "enter edges (example: A B): " << endl;
+
+    for(int i = 0; i < e; i++)
+    {
+        cin >> u >> v;
+
+        int a = getIndex(u);
+        int b = getIndex(v);
+
+        if(a == -1 || b == -1)
+        {
+            cout << "invalid vertex name" << endl;
+            i--;
+            continue;
+        }
+
+        addEdge(a, b);
+    }
+
+    cout << "graph created successfully" << endl;
+}
+
+// this function displays the adjacency matrix
+void displayMatrix()
+{
+    cout << endl << "adjacency matrix:" << endl;
+
+    cout << "  ";
+
+    for(int i = 0; i < n; i++)
+    {
+        cout << vertex[i] << " ";
+    }
+
+    cout << endl;
+
+    for(int i = 0; i < n; i++)
+    {
+        cout << vertex[i] << " ";
+
+        for(int j = 0; j < n; j++)
+        {
+            cout << adj[i][j] << " ";
+        }
+
+        cout << endl;
+    }
+}
+
+// this function initializes the color and parent arrays
+void initializeArrays()
+{
+    for(int i = 0; i < n; i++)
+    {
+        color[i] = -1;
+        parent[i] = -1;
+    }
+}
+
+// this function displays the odd cycle using parent information
+void displayOddCycle(int u, int v)
+{
+    int pathU[MAX];
+    int pathV[MAX];
+    int mark[MAX] = {0};
+
+    int countU = 0;
+    int countV = 0;
+
+    int temp = u;
+
+    // store the ancestors of the first vertex
+    while(temp != -1)
+    {
+        pathU[countU++] = temp;
+        mark[temp] = 1;
+        temp = parent[temp];
+    }
+
+    // find the common ancestor of both vertices
+    temp = v;
+
+    while(temp != -1 && mark[temp] == 0)
+    {
+        pathV[countV++] = temp;
+        temp = parent[temp];
+    }
+
+    cout << "odd cycle: ";
+
+    // print the path from first vertex to common ancestor
+    for(int i = 0; i < countU; i++)
+    {
+        cout << vertex[pathU[i]] << " -> ";
+
+        if(pathU[i] == temp)
+        {
+            break;
+        }
+    }
+
+    // print the remaining path towards second vertex
+    for(int i = countV - 1; i >= 0; i--)
+    {
+        cout << vertex[pathV[i]] << " -> ";
+    }
+
+    // close the cycle
+    cout << vertex[u] << endl;
+}
+
+// this function checks whether the graph is bipartite using bfs
+bool isBipartite()
+{
+    int q[MAX];
+
+    initializeArrays();
+
+    // check every disconnected component
+    for(int start = 0; start < n; start++)
+    {
+        if(color[start] == -1)
+        {
+            int front = 0;
+            int rear = 0;
+
+            color[start] = 0;
+            parent[start] = -1;
+
+            q[rear++] = start;
+
+            // perform bfs for the current component
+            while(front < rear)
+            {
+                int current = q[front++];
+
+                for(int i = 0; i < n; i++)
+                {
+                    if(adj[current][i] == 1)
+                    {
+                        if(color[i] == -1)
+                        {
+                            color[i] = 1 - color[current];
+                            parent[i] = current;
+
+                            q[rear++] = i;
+                        }
+                        else if(color[i] == color[current])
+                        {
+                            cout << endl;
+                            cout << "graph is not bipartite" << endl;
+
+                            displayOddCycle(current, i);
+
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    cout << endl;
+    cout << "graph is bipartite" << endl;
+
+    return true;
+}
+
+// this function displays the two disjoint vertex sets
+void displaySets()
+{
+    cout << endl << "set 1: ";
+
+    for(int i = 0; i < n; i++)
+    {
+        if(color[i] == 0)
+        {
+            cout << vertex[i] << " ";
+        }
+    }
+
+    cout << endl;
+
+    cout << "set 2: ";
+
+    for(int i = 0; i < n; i++)
+    {
+        if(color[i] == 1)
+        {
+            cout << vertex[i] << " ";
+        }
+    }
+
+    cout << endl;
+}
+
+// this function subdivides edge E-G by introducing vertex H
+void subdivideEdge()
+{
+    int e = getIndex('E');
+    int g = getIndex('G');
+
+    if(e == -1 || g == -1)
+    {
+        cout << "vertices E and G must exist" << endl;
+        return;
+    }
+
+    if(adj[e][g] == 0)
+    {
+        cout << "edge E-G does not exist" << endl;
+        return;
+    }
+
+    if(getIndex('H') != -1)
+    {
+        cout << "vertex H already exists" << endl;
+        return;
+    }
+
+    if(n >= MAX)
+    {
+        cout << "maximum vertex limit reached" << endl;
+        return;
+    }
+
+    // add the new vertex H
+    int h = n;
+    vertex[h] = 'H';
+    n++;
+
+    // remove the original edge E-G
+    removeEdge(e, g);
+
+    // connect E-H and H-G
+    addEdge(e, h);
+    addEdge(h, g);
+
+    cout << "edge E-G subdivided successfully" << endl;
+    cout << "new edges E-H and H-G added" << endl;
+}
+
+// this function displays the main menu
+void menu()
+{
+    int choice;
+
+    do
+    {
+        cout << endl;
+        cout << "========== graph theory project ==========" << endl;
+        cout << "1. display adjacency matrix" << endl;
+        cout << "2. check bipartite graph" << endl;
+        cout << "3. display two disjoint sets" << endl;
+        cout << "4. subdivide edge E-G" << endl;
+        cout << "5. verify bipartite graph after modification" << endl;
+        cout << "0. exit" << endl;
+
+        cout << "enter your choice: ";
+        cin >> choice;
+
+        switch(choice)
+        {
+            case 1:
+                displayMatrix();
+                break;
+
+            case 2:
+                isBipartite();
+                break;
+
+            case 3:
+                if(isBipartite())
+                {
+                    displaySets();
+                }
+                break;
+
+            case 4:
+                subdivideEdge();
+                break;
+
+            case 5:
+                displayMatrix();
+
+                if(isBipartite())
+                {
+                    displaySets();
+                }
+                break;
+
+            case 0:
+                cout << "program terminated" << endl;
+                break;
+
+            default:
+                cout << "invalid choice" << endl;
+        }
+
+    }while(choice != 0);
+}
+
+// this is the starting point of the program
+int main()
+{
+    inputGraph();
+
+    if(n > 0)
+    {
+        menu();
+    }
+
+    return 0;
+}
