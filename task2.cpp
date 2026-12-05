@@ -6,10 +6,14 @@ const int MAX = 50;
 
 char vertex[MAX];
 int adj[MAX][MAX];
+
 int color[MAX];
 int parent[MAX];
 
-int n;
+int hamPath[MAX];
+bool hamVisited[MAX];
+
+int n = 0;
 
 // this function returns the index of a vertex
 int getIndex(char name)
@@ -68,10 +72,27 @@ void inputGraph()
     for(int i = 0; i < n; i++)
     {
         cin >> vertex[i];
+
+        for(int j = 0; j < i; j++)
+        {
+            if(vertex[i] == vertex[j])
+            {
+                cout << "duplicate vertex name" << endl;
+                n = 0;
+                return;
+            }
+        }
     }
 
     cout << "enter number of edges: ";
     cin >> e;
+
+    if(e < 0 || e > (n * (n - 1)) / 2)
+    {
+        cout << "invalid number of edges" << endl;
+        n = 0;
+        return;
+    }
 
     cout << "enter edges (example: A B): " << endl;
 
@@ -82,9 +103,9 @@ void inputGraph()
         int a = getIndex(u);
         int b = getIndex(v);
 
-        if(a == -1 || b == -1)
+        if(a == -1 || b == -1 || a == b || adj[a][b] == 1)
         {
-            cout << "invalid vertex name" << endl;
+            cout << "invalid or duplicate edge, enter again" << endl;
             i--;
             continue;
         }
@@ -301,7 +322,16 @@ void subdivideEdge()
 
     // add the new vertex H
     int h = n;
+
     vertex[h] = 'H';
+
+    // initialize the new row and column
+    for(int i = 0; i <= n; i++)
+    {
+        adj[h][i] = 0;
+        adj[i][h] = 0;
+    }
+
     n++;
 
     // remove the original edge E-G
@@ -315,7 +345,240 @@ void subdivideEdge()
     cout << "new edges E-H and H-G added" << endl;
 }
 
-// this function displays the main menu
+// this function finds a hamiltonian path using backtracking
+bool hamiltonianPathUtil(int count)
+{
+    if(count == n)
+    {
+        return true;
+    }
+
+    int current = hamPath[count - 1];
+
+    for(int i = 0; i < n; i++)
+    {
+        if(adj[current][i] == 1 && hamVisited[i] == false)
+        {
+            hamPath[count] = i;
+            hamVisited[i] = true;
+
+            if(hamiltonianPathUtil(count + 1))
+            {
+                return true;
+            }
+
+            hamVisited[i] = false;
+        }
+    }
+
+    return false;
+}
+
+bool findHamiltonianPath()
+{
+    for(int start = 0; start < n; start++)
+    {
+        for(int i = 0; i < n; i++)
+        {
+            hamVisited[i] = false;
+            hamPath[i] = -1;
+        }
+
+        hamPath[0] = start;
+        hamVisited[start] = true;
+
+        if(hamiltonianPathUtil(1))
+        {
+            cout << "hamiltonian path: {";
+
+            for(int i = 0; i < n; i++)
+            {
+                cout << vertex[hamPath[i]];
+
+                if(i != n - 1)
+                {
+                    cout << ", ";
+                }
+            }
+
+            cout << "}" << endl;
+
+            return true;
+        }
+    }
+
+    cout << "no hamiltonian path exists" << endl;
+
+    return false;
+}
+
+// this function finds a hamiltonian circuit using backtracking
+bool hamiltonianCircuitUtil(int count, int start)
+{
+    if(count == n)
+    {
+        int last = hamPath[n - 1];
+
+        if(adj[last][start] == 1)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    int current = hamPath[count - 1];
+
+    for(int i = 0; i < n; i++)
+    {
+        if(adj[current][i] == 1 && hamVisited[i] == false)
+        {
+            hamPath[count] = i;
+            hamVisited[i] = true;
+
+            if(hamiltonianCircuitUtil(count + 1, start))
+            {
+                return true;
+            }
+
+            hamVisited[i] = false;
+        }
+    }
+
+    return false;
+}
+
+bool findHamiltonianCircuit()
+{
+    if(n < 3)
+    {
+        cout << "no hamiltonian circuit exists" << endl;
+        return false;
+    }
+
+    for(int start = 0; start < n; start++)
+    {
+        for(int i = 0; i < n; i++)
+        {
+            hamVisited[i] = false;
+            hamPath[i] = -1;
+        }
+
+        hamPath[0] = start;
+        hamVisited[start] = true;
+
+        if(hamiltonianCircuitUtil(1, start))
+        {
+            cout << "hamiltonian circuit: {";
+
+            for(int i = 0; i < n; i++)
+            {
+                cout << vertex[hamPath[i]];
+
+                if(i != n - 1)
+                {
+                    cout << ", ";
+                }
+            }
+
+            cout << ", " << vertex[start] << "}" << endl;
+
+            return true;
+        }
+    }
+
+    cout << "no hamiltonian circuit exists" << endl;
+
+    return false;
+}
+
+bool modifyForHamiltonian()
+{
+    int f = getIndex('F');
+    int c = getIndex('C');
+
+    if(f == -1 || c == -1)
+    {
+        cout << "vertices F and C must exist" << endl;
+        return false;
+    }
+
+    if(adj[f][c] == 1)
+    {
+        cout << "edge F-C already exists" << endl;
+        return true;
+    }
+
+    addEdge(f, c);
+
+    cout << "edge F-C added successfully" << endl;
+
+    return true;
+}
+
+void partB()
+{
+    cout << endl;
+    cout << "========== part b ==========" << endl;
+
+    int e = getIndex('E');
+    int g = getIndex('G');
+    int h = getIndex('H');
+
+    if(e == -1 || g == -1 || h == -1 || adj[e][h] == 0 || adj[h][g] == 0 || adj[e][g] == 1)
+    {
+        cout << "complete part a subdivision first" << endl;
+        return;
+    }
+
+    cout << endl << "checking hamiltonian path:" << endl;
+
+    findHamiltonianPath();
+
+    cout << endl << "checking hamiltonian circuit before modification:" << endl;
+
+    bool circuit = findHamiltonianCircuit();
+
+    if(!circuit)
+    {
+        cout << endl;
+        cout << "reason: D-E is a bridge" << endl;
+        cout << "there is only one connection between the two portions of the graph" << endl;
+
+        cout << endl;
+        cout << "modifying graph:" << endl;
+
+        // add the required edge
+        if(!modifyForHamiltonian())
+        {
+            cout << "modification failed" << endl;
+            return;
+        }
+
+        cout << endl << "checking hamiltonian circuit after modification:" << endl;
+
+        if(!findHamiltonianCircuit())
+        {
+            cout << "hamiltonian circuit was not created" << endl;
+            return;
+        }
+    }
+
+    cout << endl;
+    cout << "checking bipartite property again:" << endl;
+
+    if(isBipartite())
+    {
+        displaySets();
+    }
+    else
+    {
+        cout << "graph is no longer bipartite" << endl;
+    }
+
+    displayMatrix();
+}
+
 void menu()
 {
     int choice;
@@ -329,6 +592,7 @@ void menu()
         cout << "3. display two disjoint sets" << endl;
         cout << "4. subdivide edge E-G" << endl;
         cout << "5. verify bipartite graph after modification" << endl;
+        cout << "6. part b - hamiltonian graph" << endl;
         cout << "0. exit" << endl;
 
         cout << "enter your choice: ";
@@ -362,6 +626,10 @@ void menu()
                 {
                     displaySets();
                 }
+                break;
+
+            case 6:
+                partB();
                 break;
 
             case 0:
