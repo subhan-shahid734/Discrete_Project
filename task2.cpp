@@ -13,6 +13,8 @@ int parent[MAX];
 int hamPath[MAX];
 bool hamVisited[MAX];
 
+int weight[MAX][MAX];  
+
 int n = 0;
 
 // this function returns the index of a vertex
@@ -579,6 +581,469 @@ void partB()
     displayMatrix();
 }
 
+// =============================================
+// PART C - KRUSKAL'S MINIMUM SPANNING TREE
+// =============================================
+
+// Set weight for an existing edge
+bool setWeightedEdge(char u, char v, int w)
+{
+    int a = getIndex(u);
+    int b = getIndex(v);
+
+    if(a == -1 || b == -1 || adj[a][b] == 0)
+    {
+        return false;
+    }
+
+    weight[a][b] = w;
+    weight[b][a] = w;
+
+    return true;
+}
+
+// Assign weights according to the assignment
+bool assignPartCWeights()
+{
+    // Initialize weight matrix
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < n; j++)
+        {
+            weight[i][j] = 0;
+        }
+    }
+
+    bool valid = true;
+
+    valid &= setWeightedEdge('A', 'B', 4);
+    valid &= setWeightedEdge('A', 'C', 6);
+    valid &= setWeightedEdge('B', 'D', 5);
+    valid &= setWeightedEdge('C', 'D', 3);
+    valid &= setWeightedEdge('D', 'E', 8);
+    valid &= setWeightedEdge('E', 'F', 2);
+    valid &= setWeightedEdge('F', 'G', 7);
+    valid &= setWeightedEdge('E', 'H', 3);
+    valid &= setWeightedEdge('H', 'G', 4);
+    valid &= setWeightedEdge('F', 'C', 9);
+
+    if(!valid)
+    {
+        cout << "Required Part B graph is incomplete."
+             << endl;
+
+        cout << "Complete Part A and Part B first."
+             << endl;
+
+        return false;
+    }
+
+    cout << endl;
+    cout << "Weights assigned successfully." << endl;
+
+    return true;
+}
+
+// Check bipartiteness without printing
+bool checkBipartiteSilent()
+{
+    int c[MAX];
+
+    for(int i = 0; i < n; i++)
+    {
+        c[i] = -1;
+    }
+
+    int q[MAX];
+
+    for(int start = 0; start < n; start++)
+    {
+        if(c[start] == -1)
+        {
+            int front = 0;
+            int rear = 0;
+
+            c[start] = 0;
+            q[rear++] = start;
+
+            while(front < rear)
+            {
+                int current = q[front++];
+
+                for(int i = 0; i < n; i++)
+                {
+                    if(adj[current][i] == 1)
+                    {
+                        if(c[i] == -1)
+                        {
+                            c[i] = 1 - c[current];
+                            q[rear++] = i;
+                        }
+                        else if(c[i] == c[current])
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+// Find connected components using BFS
+int findComponents(int component[])
+{
+    bool visited[MAX] = {false};
+
+    int q[MAX];
+    int componentCount = 0;
+
+    for(int i = 0; i < n; i++)
+    {
+        component[i] = -1;
+    }
+
+    for(int start = 0; start < n; start++)
+    {
+        if(!visited[start])
+        {
+            int front = 0;
+            int rear = 0;
+
+            q[rear++] = start;
+            visited[start] = true;
+
+            component[start] = componentCount;
+
+            while(front < rear)
+            {
+                int current = q[front++];
+
+                for(int i = 0; i < n; i++)
+                {
+                    if(adj[current][i] == 1 &&
+                       !visited[i])
+                    {
+                        visited[i] = true;
+
+                        component[i] = componentCount;
+
+                        q[rear++] = i;
+                    }
+                }
+            }
+
+            componentCount++;
+        }
+    }
+
+    return componentCount;
+}
+
+// Connect disconnected components
+void checkConnectivity()
+{
+    cout << endl;
+    cout << "Checking graph connectivity..." << endl;
+
+    int component[MAX];
+
+    int count = findComponents(component);
+
+    if(count == 1)
+    {
+        cout << "Graph is already connected." << endl;
+        return;
+    }
+
+    cout << "Graph is disconnected." << endl;
+
+    bool bipartite = checkBipartiteSilent();
+
+    if(bipartite)
+    {
+        cout << "Components are bipartite." << endl;
+    }
+    else
+    {
+        cout << "Graph is not bipartite." << endl;
+    }
+
+    // Connect components until the graph is connected
+    while(count > 1)
+    {
+        int u = -1;
+        int v = -1;
+
+        // Find vertices from different components
+        for(int i = 0; i < n && u == -1; i++)
+        {
+            for(int j = 0; j < n; j++)
+            {
+                if(component[i] != component[j])
+                {
+                    u = i;
+                    v = j;
+                    break;
+                }
+            }
+        }
+
+        if(u == -1 || v == -1)
+        {
+            break;
+        }
+
+        // Add connecting edge with weight 6
+        addEdge(u, v);
+
+        weight[u][v] = 6;
+        weight[v][u] = 6;
+
+        cout << "Added edge "
+             << vertex[u] << "-"
+             << vertex[v]
+             << " with weight 6" << endl;
+
+        if(bipartite)
+        {
+            cout << "Bipartite property preserved." << endl;
+        }
+
+        count = findComponents(component);
+    }
+
+    cout << "Graph is now connected." << endl;
+}
+
+// Display all weighted edges
+void displayWeightedEdges()
+{
+    cout << endl;
+    cout << "Weighted edges:" << endl;
+
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = i + 1; j < n; j++)
+        {
+            if(adj[i][j] == 1)
+            {
+                cout << vertex[i] << "-"
+                     << vertex[j]
+                     << " : "
+                     << weight[i][j]
+                     << endl;
+            }
+        }
+    }
+}
+
+// Edge structure for Kruskal
+struct KruskalEdge
+{
+    int u;
+    int v;
+    int w;
+};
+
+KruskalEdge edges[MAX * MAX];
+
+int edgeCount = 0;
+
+// Collect edges from adjacency matrix
+void collectEdges()
+{
+    edgeCount = 0;
+
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = i + 1; j < n; j++)
+        {
+            if(adj[i][j] == 1)
+            {
+                edges[edgeCount].u = i;
+                edges[edgeCount].v = j;
+                edges[edgeCount].w = weight[i][j];
+
+                edgeCount++;
+            }
+        }
+    }
+}
+
+// Sort edges using bubble sort
+void sortEdges()
+{
+    for(int i = 0; i < edgeCount - 1; i++)
+    {
+        for(int j = 0; j < edgeCount - i - 1; j++)
+        {
+            if(edges[j].w > edges[j + 1].w)
+            {
+                KruskalEdge temp = edges[j];
+
+                edges[j] = edges[j + 1];
+
+                edges[j + 1] = temp;
+            }
+        }
+    }
+}
+
+// Union-Find arrays
+int ufParent[MAX];
+int ufRank[MAX];
+
+// Initialize Union-Find
+void initializeUnionFind()
+{
+    for(int i = 0; i < n; i++)
+    {
+        ufParent[i] = i;
+        ufRank[i] = 0;
+    }
+}
+
+// Find representative of a set
+int findSet(int x)
+{
+    if(ufParent[x] != x)
+    {
+        ufParent[x] = findSet(ufParent[x]);
+    }
+
+    return ufParent[x];
+}
+
+// Union two sets
+void unionSets(int a, int b)
+{
+    int rootA = findSet(a);
+    int rootB = findSet(b);
+
+    if(rootA == rootB)
+    {
+        return;
+    }
+
+    if(ufRank[rootA] < ufRank[rootB])
+    {
+        ufParent[rootA] = rootB;
+    }
+    else if(ufRank[rootA] > ufRank[rootB])
+    {
+        ufParent[rootB] = rootA;
+    }
+    else
+    {
+        ufParent[rootB] = rootA;
+        ufRank[rootA]++;
+    }
+}
+
+// Kruskal's MST algorithm
+void kruskalMST()
+{
+    collectEdges();
+
+    sortEdges();
+
+    initializeUnionFind();
+
+    int mstWeight = 0;
+    int accepted = 0;
+
+    cout << endl;
+    cout << "========== KRUSKAL'S ALGORITHM =========="
+         << endl;
+
+    cout << endl;
+    cout << "Edges considered:" << endl;
+
+    for(int i = 0; i < edgeCount; i++)
+    {
+        int u = edges[i].u;
+        int v = edges[i].v;
+        int w = edges[i].w;
+
+        cout << vertex[u] << "-"
+             << vertex[v]
+             << " (" << w << ") ";
+
+        if(findSet(u) != findSet(v))
+        {
+            unionSets(u, v);
+
+            mstWeight += w;
+            accepted++;
+
+            cout << "ACCEPTED" << endl;
+        }
+        else
+        {
+            cout << "REJECTED (CYCLE)" << endl;
+        }
+    }
+
+    cout << endl;
+    cout << "========== MINIMUM SPANNING TREE =========="
+         << endl;
+
+    cout << "MST edges:" << endl;
+
+    // Display accepted MST edges
+    initializeUnionFind();
+
+    for(int i = 0; i < edgeCount; i++)
+    {
+        int u = edges[i].u;
+        int v = edges[i].v;
+        int w = edges[i].w;
+
+        if(findSet(u) != findSet(v))
+        {
+            unionSets(u, v);
+
+            cout << vertex[u] << "-"
+                 << vertex[v]
+                 << " (" << w << ")"
+                 << endl;
+        }
+    }
+
+    cout << endl;
+
+    if(accepted != n - 1)
+    {
+        cout << "MST could not be completed." << endl;
+        return;
+    }
+
+    cout << "Total MST weight: "
+         << mstWeight << endl;
+}
+
+// Main Part C function
+void partC()
+{
+    cout << endl;
+    cout << "========== PART C: KRUSKAL =========="
+         << endl;
+
+    if(!assignPartCWeights())
+    {
+        return;
+    }
+
+    checkConnectivity();
+
+    displayWeightedEdges();
+
+    kruskalMST();
+}
+
 void menu()
 {
     int choice;
@@ -589,10 +1054,14 @@ void menu()
         cout << "========== graph theory project ==========" << endl;
         cout << "1. display adjacency matrix" << endl;
         cout << "2. check bipartite graph" << endl;
+
         cout << "3. display two disjoint sets" << endl;
         cout << "4. subdivide edge E-G" << endl;
+
         cout << "5. verify bipartite graph after modification" << endl;
         cout << "6. part b - hamiltonian graph" << endl;
+        
+        cout << "7. part c - kruskal MST" << endl;
         cout << "0. exit" << endl;
 
         cout << "enter your choice: ";
@@ -631,7 +1100,9 @@ void menu()
             case 6:
                 partB();
                 break;
-
+            case 7:
+                partC();
+                break;
             case 0:
                 cout << "program terminated" << endl;
                 break;
